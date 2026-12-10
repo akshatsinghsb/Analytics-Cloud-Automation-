@@ -1,0 +1,52 @@
+name: Analytics Cloud daily orders
+
+on:
+  schedule:
+    # 04:30 UTC = 10:00 AM IST, every day (GitHub may start it a few minutes late)
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "What to run"
+        type: choice
+        default: backfill
+        options:
+          - backfill   # last ~week of report emails (normal)
+          - latest     # latest report email only
+          - dry-run    # preview only, writes nothing
+
+concurrency:
+  group: analytics-cloud-daily
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run automation
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GMAIL_TOKEN_JSON: ${{ secrets.GMAIL_TOKEN_JSON }}
+          SPREADSHEET_ID: ${{ vars.SPREADSHEET_ID }}
+          MODE: ${{ github.event.inputs.mode || 'backfill' }}
+        run: |
+          if [ -z "$SPREADSHEET_ID" ]; then unset SPREADSHEET_ID; fi
+          case "$MODE" in
+            latest)  python analytics_cloud_daily.py ;;
+            dry-run) python analytics_cloud_daily.py --backfill --dry-run ;;
+            *)       python analytics_cloud_daily.py --backfill ;;
+          esac

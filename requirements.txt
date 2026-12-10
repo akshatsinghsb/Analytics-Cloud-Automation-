@@ -1,0 +1,6 @@
+gspread>=6.0
+google-auth>=2.20
+google-auth-oauthlib>=1.0
+google-api-python-client>=2.100
+requests>=2.31
+beautifulsoup4>=4.12

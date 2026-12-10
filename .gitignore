@@ -1,0 +1,12 @@
+# Secrets — NEVER commit these. On GitHub they live in repository secrets.
+credentials/
+*.json
+!.github/**/*.json
+
+# Local logs and Python cache
+logs/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
